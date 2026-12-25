@@ -6,7 +6,7 @@ Built from `prompt1.txt`.
 
 ## Final video
 
-**Google Drive (1920×1080, 30 fps, 59 s, H.264, silent):** _link pending upload_
+**Google Drive:** [cyan_orbital_spaceport_tour_1080p.mp4](https://drive.google.com/file/d/1Hgh8tWMO3ZZZ538GcOXIOBWWTMK17FpS/view) — 1920×1080, 30 fps, 59 s, H.264, silent, 67.2 MB, anyone-with-link view. Encoded at CRF 22 from the captured JPEG frames (local CRF 17 master: 140.4 MB).
 
 ## Run it
 
@@ -46,7 +46,7 @@ Query flags: `?ui=0` hides the overlay (used for the clean video render), `?t=28
 - Static geometry merged per material and spatial region by `hardSurface.js`; repeated elements (windows, posts, bolts, containers, light nodes) are instanced.
 - MSAA 4× → GTAO (custom no-AO mask so sky/glazing/emissive strips stay untouched) → soft-threshold UnrealBloomPass → ACES filmic OutputPass. NoAO objects and depth offsets keep layered panes/strips/backing panels stable under motion.
 - Procedural canvas textures (signage, banners, holographic boards) with mipmaps and anisotropic filtering.
-- Current capture numbers: about 1,400–1,700 draw calls and 4.0–4.1 M triangles per 1080p frame; deterministic frame capture runs at roughly 62 fps average on this box's GPU.
+- Current capture numbers: 1,962 draw calls and 4.13 M triangles on the final 1080p frame (1,387–1,694 calls / 4.0–4.1 M earlier in the tour); the full deterministic 1080p frame capture averaged 48 fps (≈21 ms per frame including JPEG readback and IPC) on this box's GPU.
 
 ## Tools
 
