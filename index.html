@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyan Orbital Spaceport</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Procedural pure-code Three.js orbital spaceport — wavefront reveal and one-shot cinematic flythrough.">
+<style>
+  :root {
+    --cyan: #5fe8f6;
+    --cyan-dim: #8fd2dc;
+    --ink: #03090e;
+    --panel: rgba(6, 16, 22, 0.68);
+    --line: rgba(120, 214, 228, 0.22);
+    --amber: #ffc46a;
+    --paper: #e9f6f8;
+    --ui-font: ui-sans-serif, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--paper); font-family: var(--ui-font); }
+  body { -webkit-font-smoothing: antialiased; }
+  #view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: default; outline: none; }
+
+  /* cinematic overlays (always on) */
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background:
+      radial-gradient(120% 92% at 50% 46%, rgba(0,0,0,0) 56%, rgba(2,8,12,0.32) 84%, rgba(1,5,8,0.62) 100%),
+      linear-gradient(180deg, rgba(2,8,12,0.40) 0%, rgba(2,8,12,0) 13%, rgba(2,8,12,0) 86%, rgba(2,8,12,0.52) 100%);
+  }
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0.055; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  }
+
+  .ui-layer { position: fixed; z-index: 20; transition: opacity .35s ease; }
+  body.hide-ui .ui-layer { display: none !important; }
+
+  /* top brand strip */
+  #brand { top: 22px; left: 26px; display: flex; align-items: flex-start; gap: 14px; pointer-events: none; text-shadow: 0 2px 18px rgba(1,6,10,.65); }
+  #brand .mark { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; position: relative; margin-top: 2px; background: radial-gradient(circle at 50% 50%, rgba(95,232,246,.28) 0 18%, rgba(95,232,246,.06) 20% 48%, transparent 52%); box-shadow: 0 0 18px rgba(95,232,246,.18); }
+  #brand .mark::after { content: ""; position: absolute; inset: 6px; border-top: 1px solid rgba(255,196,106,.8); border-radius: 50%; transform: rotate(-22deg); }
+  #brand .name { font-size: 14px; font-weight: 600; letter-spacing: 0.22em; }
+  #brand .sub { font-size: 10.5px; letter-spacing: 0.16em; color: rgba(191,226,232,.68); margin-top: 4px; text-transform: uppercase; }
+  #specs { top: 24px; right: 26px; text-align: right; font-size: 10px; letter-spacing: 0.16em; color: rgba(191,226,232,.62); pointer-events: none; text-transform: uppercase; text-shadow: 0 2px 14px rgba(1,6,10,.7); }
+  #specs b { color: rgba(95,232,246,.9); font-weight: 600; }
+
+  /* title card on opening push */
+  #titleCard {
+    left: 5.2vw; top: 50%; transform: translateY(-50%);
+    width: min(460px, 42vw); pointer-events: none; opacity: 0; text-shadow: 0 3px 26px rgba(1,5,9,.7);
+  }
+  #titleCard .eyebrow { font-size: 10.5px; letter-spacing: 0.26em; color: var(--amber); opacity: .86; margin-bottom: 12px; }
+  #titleCard h1 { margin: 0; font-size: clamp(28px, 4vw, 54px); line-height: 1.02; font-weight: 600; letter-spacing: 0.045em; color: #f2fbfc; }
+  #titleCard .rule { height: 1px; width: 120px; background: linear-gradient(90deg, var(--cyan), rgba(95,232,246,0)); margin: 16px 0 13px; }
+  #titleCard .blurb { font-size: 12.5px; line-height: 1.6; color: rgba(206,232,237,.78); letter-spacing: 0.03em; max-width: 360px; }
+
+  /* chapter caption */
+  #caption { left: 26px; bottom: 118px; max-width: min(520px, 62vw); pointer-events: none; text-shadow: 0 2px 16px rgba(1,6,10,.75); }
+  #caption .row { display: flex; align-items: baseline; gap: 12px; }
+  #chapId { font-size: 11px; letter-spacing: 0.18em; color: var(--amber); font-weight: 600; }
+  #chapTitle { font-size: 15px; letter-spacing: 0.17em; font-weight: 600; color: #eefcfd; }
+  #chapSub { font-size: 11px; letter-spacing: 0.08em; color: rgba(186,222,228,.66); margin-top: 6px; }
+
+  /* bottom console */
+  #console {
+    left: 50%; transform: translateX(-50%); bottom: 22px; width: min(860px, calc(100vw - 40px));
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 16px 12px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 44px rgba(1,6,10,.55), inset 0 1px 0 rgba(174,236,246,.08);
+  }
+  #timelineWrap { position: relative; height: 26px; margin-bottom: 8px; }
+  #scrub { --p: 0%; position: absolute; inset: 0 0 0 0; width: 100%; height: 26px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; z-index: 3; }
+  #scrub:focus { outline: none; }
+  #scrub::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--cyan) var(--p), rgba(136,182,192,.2) var(--p)); }
+  #scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #eafcfd; border: 2px solid rgba(95,232,246,.9); box-shadow: 0 0 12px rgba(95,232,246,.65); }
+  #scrub::-moz-range-track { height: 5px; border-radius: 3px; background: rgba(136,182,192,.2); }
+  #scrub::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--cyan); }
+  #scrub::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #eafcfd; border: 2px solid rgba(95,232,246,.9); box-shadow: 0 0 12px rgba(95,232,246,.65); }
+  #ticks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .tick { position: absolute; top: 10px; height: 7px; width: 2px; background: rgba(142,201,213,.32); border-radius: 1px; }
+  .tick.major { height: 11px; top: 8px; background: rgba(255,196,106,.52); }
+  #timeLabel { position: absolute; right: 2px; top: -1px; transform: translateY(-100%); font-size: 10px; letter-spacing: .12em; color: rgba(156,197,208,.8); font-variant-numeric: tabular-nums; pointer-events: none; top: -2px; }
+  #timelineWrap .track { position: absolute; left: 0; right: 0; top: 10px; height: 5px; border-radius: 3px; background: rgba(136,182,192,.2); pointer-events: none; z-index: 1; }
+  #tlFill { position: absolute; left: 0; top: 10px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, rgba(95,232,246,.85), #9df4fb); pointer-events: none; z-index: 2; opacity: .45; }
+
+  #controlsRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px;
+    background: rgba(17, 38, 47, .72); border: 1px solid rgba(120, 214, 228, .24); border-radius: 9px;
+    color: #dceff2; font-size: 11.5px; letter-spacing: 0.06em; cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, transform .08s ease; font-family: inherit;
+  }
+  .btn:hover { background: rgba(31, 66, 78, .84); border-color: rgba(157, 244, 251, .5); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: rgba(40, 116, 134, .7); border-color: rgba(157, 244, 251, .54); color: #f2ffff; box-shadow: 0 0 18px rgba(95,232,246,.18); }
+  .btn.active { background: rgba(134, 91, 38, .58); border-color: rgba(255, 196, 106, .62); color: #fff0d9; }
+  .btn svg { width: 13px; height: 13px; fill: currentColor; opacity: .9; }
+  #spacer { flex: 1; }
+  #hint { font-size: 10px; letter-spacing: 0.1em; color: rgba(158, 199, 210, .64); text-align: right; line-height: 1.5; padding-left: 8px; white-space: nowrap; }
+  #hint b { color: rgba(255,196,106,.88); font-weight: 500; }
+  #freeLookTag { position: fixed; top: 84px; right: 26px; padding: 7px 12px; border-radius: 8px; background: rgba(36, 24, 12, .72); border: 1px solid rgba(255,196,106,.5); color: #ffe4ba; font-size: 10.5px; letter-spacing: .14em; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  body.free-look #freeLookTag { opacity: 1; }
+
+  #boot { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at 50% 45%, #0a1b24, #03080d 72%); display: flex; align-items: center; justify-content: center; transition: opacity .7s ease; }
+  #boot .inner { text-align: center; }
+  #boot .ring { width: 46px; height: 46px; margin: 0 auto 18px; border-radius: 50%; border: 1px solid rgba(95,232,246,.25); border-top-color: rgba(95,232,246,.95); animation: spin 1.5s linear infinite; }
+  #boot .txt { font-size: 11px; letter-spacing: .24em; color: rgba(198,228,234,.7); text-transform: uppercase; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  body.ready #boot { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    #brand { left: 16px; top: 14px; }
+    #specs { display: none; }
+    #caption { left: 16px; bottom: 138px; }
+    #console { bottom: 12px; width: calc(100vw - 24px); padding: 10px 12px; }
+    #hint { display: none; }
+    #titleCard { width: 80vw; left: 7vw; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="Cyan Orbital Spaceport interactive flythrough" tabindex="0"></canvas>
+
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div class="ui-layer" id="brand">
+  <div class="mark"></div>
+  <div>
+    <div class="name">CYAN ORBITAL SPACEPORT</div>
+    <div class="sub">wavefront reveal · one-shot flythrough · orbital transit authority</div>
+  </div>
+</div>
+<div class="ui-layer" id="specs">
+  <b>PURE-CODE THREE.JS</b><br>
+  MSAA 4× · GTAO · SOFT BLOOM · 60 s SILENT CUT
+</div>
+
+<div class="ui-layer" id="titleCard">
+  <div class="eyebrow">ORBITAL TRANSIT AUTHORITY // DEEP SPACE NETWORK</div>
+  <h1>CYAN ORBITAL<br>SPACEPORT</h1>
+  <div class="rule"></div>
+  <div class="blurb">Glacier ceramic, exposed teal trusses and cyan light — one continuous reveal from the plaza wavefront to the high overlook of stargate, SkyNet array and tower cluster.</div>
+</div>
+
+<div class="ui-layer" id="caption">
+  <div class="row"><span id="chapId">01</span><span id="chapTitle">WAVEFRONT REVEAL</span></div>
+  <div id="chapSub">wireframe · clay · grayscale · full colour</div>
+</div>
+
+<div class="ui-layer" id="freeLookTag">FREE LOOK · DRAG ORBIT · WHEEL ZOOM · WASD PAN</div>
+
+<div class="ui-layer" id="console">
+  <div id="timelineWrap">
+    <div class="track"></div>
+    <div id="tlFill"></div>
+    <div id="ticks"></div>
+    <input id="scrub" type="range" min="0" max="59" step="0.05" value="0" aria-label="Timeline position">
+    <div id="timeLabel">00:00 / 00:59</div>
+  </div>
+  <div id="controlsRow">
+    <button class="btn primary" id="btnPlay" title="Play / pause (Space)">
+      <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+      <span id="btnPlayTxt">Pause</span>
+    </button>
+    <button class="btn" id="btnReplay" title="Restart (R)">
+      <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg>
+      <span>Replay</span>
+    </button>
+    <button class="btn" id="btnSkip" title="Skip reveal opening (S)">
+      <svg viewBox="0 0 24 24"><path d="M4 5v14l8-7-8-7zm9 0v14l8-7-8-7z"/></svg>
+      <span>Skip reveal</span>
+    </button>
+    <button class="btn" id="btnFree" title="Free look (F)">
+      <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm8.9 1.5l1.8.7a1 1 0 0 1 0 1.8l-1.8.6-.4 1.1 1.2 1.3a1 1 0 0 1-.6 1.6l-1.5-.1-.8 1-.1 1.5a1 1 0 0 1-1.6.6l-1.3-1.2-1.1.4-.6 1.8a1 1 0 0 1-1.8 0l-.7-1.8-1.1-.4-1.3 1.2a1 1 0 0 1-1.6-.6l-.1-1.5-.8-1-1.5.1a1 1 0 0 1-.6-1.6l1.2-1.3-.4-1.1-1.8-.6a1 1 0 0 1 0-1.8l1.8-.7.4-1.1-1.2-1.3a1 1 0 0 1 .6-1.6l1.5.1.8-1 .1-1.5a1 1 0 0 1 1.6-.6l1.3 1.2 1.1-.4.6-1.8a1 1 0 0 1 1.8 0l.7 1.8 1.1.4 1.3-1.2a1 1 0 0 1 1.6.6l.1 1.5.8 1 1.5-.1a1 1 0 0 1 .6 1.6l-1.2 1.3.4 1.1z"/></svg>
+      <span>Free look</span>
+    </button>
+    <button class="btn" id="btnFull" title="Fullscreen">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3V3zm11 0h7v7h-2V5h-5V3zM3 14h2v5h5v2H3v-7zm16 0h2v7h-7v-2h5v-5z"/></svg>
+      <span>Full</span>
+    </button>
+    <div id="spacer"></div>
+    <div id="hint"><b>SPACE</b> pause · <b>R</b> replay · <b>S</b> skip reveal · <b>F</b> free look<br>free look: drag orbit · wheel zoom · WASD / arrows pan · Q/E lift</div>
+  </div>
+</div>
+
+<div id="boot"><div class="inner"><div class="ring"></div><div class="txt">Assembling orbital district…</div></div></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

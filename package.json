@@ -1,0 +1,17 @@
+{
+  "name": "cyan-orbital-spaceport",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node tools/build.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.180.0"
+  }
+}
